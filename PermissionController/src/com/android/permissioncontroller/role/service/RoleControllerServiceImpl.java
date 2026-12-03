@@ -28,6 +28,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.WorkerThread;
 
+import com.android.modules.utils.build.SdkLevel;
 import com.android.permissioncontroller.permission.utils.CollectionUtils;
 import com.android.permissioncontroller.role.utils.PackageUtils;
 import com.android.permissioncontroller.role.utils.RoleUiBehaviorUtils;
@@ -203,6 +204,10 @@ public class RoleControllerServiceImpl extends RoleControllerService {
             Log.e(LOG_TAG, "Role is unavailable: " + roleName);
             return false;
         }
+        if (isUnmodifiableStaticRole(role)) {
+            Log.e(LOG_TAG, "Role is static: " + roleName);
+            return false;
+        }
 
         if (!role.isPackageQualified(packageName, this)) {
             Log.e(LOG_TAG, "Package does not qualify for the role, package: " + packageName
@@ -262,6 +267,10 @@ public class RoleControllerServiceImpl extends RoleControllerService {
             Log.e(LOG_TAG, "Role is unavailable: " + roleName);
             return false;
         }
+        if (isUnmodifiableStaticRole(role)) {
+            Log.e(LOG_TAG, "Role is static: " + roleName);
+            return false;
+        }
 
         boolean dontKillApp = hasFlag(flags, RoleManager.MANAGE_HOLDERS_FLAG_DONT_KILL_APP);
         boolean removed = removeRoleHolderInternal(role, packageName, dontKillApp);
@@ -296,6 +305,10 @@ public class RoleControllerServiceImpl extends RoleControllerService {
             Log.e(LOG_TAG, "Role is unavailable: " + roleName);
             return false;
         }
+        if (isUnmodifiableStaticRole(role)) {
+            Log.e(LOG_TAG, "Role is static: " + roleName);
+            return false;
+        }
 
         boolean dontKillApp = hasFlag(flags, RoleManager.MANAGE_HOLDERS_FLAG_DONT_KILL_APP);
         boolean cleared = clearRoleHoldersInternal(role, dontKillApp);
@@ -312,6 +325,13 @@ public class RoleControllerServiceImpl extends RoleControllerService {
         role.onHolderChangedAsUser(Process.myUserHandle(), this);
 
         return true;
+    }
+
+    private boolean isUnmodifiableStaticRole(@NonNull Role role) {
+        // Role exists in U+, however RoleManager.ROLE_SYSTEM_FINANCED_DEVICE_CONTROLLER was added
+        // in 25Q4
+        return SdkLevel.isAtLeastU() && Objects.equals(role.getName(),
+                "android.app.role.SYSTEM_FINANCED_DEVICE_CONTROLLER");
     }
 
     @WorkerThread
